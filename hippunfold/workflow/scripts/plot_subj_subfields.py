@@ -8,7 +8,7 @@ import seaborn as sns
 df = pd.read_table(snakemake.input.tsv)
 
 subjdf = df.drop(columns=["subject", "hemi", "Cyst"]).transpose()
-subjdf.columns = ["L", "R"]
+subjdf.columns = df["hemi"].tolist()
 
 sns_plot = sns.lineplot(data=subjdf)
 sns_plot.set_title(str(snakemake.wildcards))

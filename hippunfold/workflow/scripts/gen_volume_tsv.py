@@ -1,3 +1,6 @@
+import re
+from pathlib import Path
+
 import nibabel as nib
 import numpy as np
 import pandas as pd
@@ -7,12 +10,16 @@ lookup_df = pd.read_table(snakemake.input.lookup_tsv, index_col="index")
 # get indices and names from lookup table
 indices = lookup_df.index.to_list()
 names = lookup_df.abbreviation.to_list()
-hemis = ["L", "R"]
 
 # collect output rows
 rows = []
 
-for in_img, hemi in zip(snakemake.input.segs, hemis):
+for in_img in snakemake.input.segs:
+    match = re.search(r"(?:^|_)hemi-([A-Za-z0-9]+)(?:_|$)", Path(in_img).name)
+    if match is None:
+        raise ValueError(f"Could not parse hemi entity from {in_img}")
+    hemi = match.group(1)
+
     img_nib = nib.load(in_img)
     img = img_nib.get_fdata()
     zooms = img_nib.header.get_zooms()
