@@ -51,6 +51,11 @@ RUN echo '#!/bin/bash' > /usr/local/bin/hippunfold-quick && \
     echo 'exec /app/entrypoint.sh /src/hippunfold/run_quick.py "$@"' >> /usr/local/bin/hippunfold-quick && \
     chmod +x /usr/local/bin/hippunfold-quick
 
+# Create hippunfold-surfqc wrapper that uses pixi entrypoint
+RUN echo '#!/bin/bash' > /usr/local/bin/hippunfold-surfqc && \
+    echo 'exec /app/entrypoint.sh python -m hippunfold.surfqc "$@"' >> /usr/local/bin/hippunfold-surfqc && \
+    chmod +x /usr/local/bin/hippunfold-surfqc
+
 ENV SNAKEMAKE_PROFILE=/src/hippunfold/workflow/profiles/docker-conda
 
 # Set entrypoint

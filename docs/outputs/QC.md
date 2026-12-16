@@ -43,6 +43,8 @@ To compare the QC of two runs, e.g. before and after a change to the workflow, u
 
 Defect maps are included when the native surfaces were kept (with `--notemp`).
 
+To make these reports for the outputs of an earlier run (v1.x or v2.x), see [hippunfold-surfqc](../usage/surfqc.md).
+
 ### Surface viewers
 
 `sub-001_den-8k_desc-surfaces_viewer.html` is an interactive view of the subject's surfaces: each hemisphere and label in anatomical (`corobl`) and unfolded space side by side, coloured by any shape metric (gyrification, thickness, curvature, ...) or by subfield, with the value under the cursor shown for both views. It is a single self-contained file that opens offline in a web browser.

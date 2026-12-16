@@ -114,7 +114,9 @@ def main():
             panels += defect_panel(f"{label}: {n} defects", result, points, faces)
         if panels:
             section.add_heading("Defects")
-            section.add_html(f'<div class="panels">{panels}</div>{DEFECT_MAP_CAPTION}')
+            section.add_html(
+                f'<div class="panels">{panels}</div>{DEFECT_MAP_CAPTION.format(space="corobl")}'
+            )
         for label, result in ((args.labels[0], before), (args.labels[1], after)):
             section.add_html(
                 f'<details class="metrics"><summary>{label} defects '
