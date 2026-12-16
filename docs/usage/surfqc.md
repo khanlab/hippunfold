@@ -11,6 +11,47 @@ For a v1.x run, give either the output folder or its `hippunfold/` subfolder.
 The hippunfold folder is only read: the results go to the new folder, which
 must be outside it.
 
+## Running it
+
+`hippunfold-surfqc` comes with hippunfold, so run it from the same installation
+as `hippunfold`. It needs a version of hippunfold that includes it, but it reads
+the outputs of any earlier version, so you do not need the container or
+environment the original run used.
+
+With Pixi (see [installation](../getting_started/installation.md)), from the
+hippunfold folder:
+
+```bash
+pixi run hippunfold-surfqc /path/to/hippunfold_output /path/to/surfqc --cores 8
+```
+
+With Apptainer (or Singularity), using the hippunfold container: bind the folder
+holding the hippunfold outputs and the one for the results, and run
+`hippunfold-surfqc` instead of `hippunfold`:
+
+```bash
+apptainer pull hippunfold_{{ current_tag }}.sif docker://khanlab/hippunfold:{{ current_tag }}
+
+apptainer run -e \
+  --bind /path/to/data:/data \
+  hippunfold_{{ current_tag }}.sif \
+  hippunfold-surfqc /data/hippunfold_output /data/surfqc --cores 8
+```
+
+With Docker:
+
+```bash
+docker run -it --rm \
+  -v /path/to/data:/data \
+  khanlab/hippunfold:{{ current_tag }} \
+  hippunfold-surfqc /data/hippunfold_output /data/surfqc --cores 8
+```
+
+It needs no GPU and little memory, and took under a minute for three subjects
+with `--cores 6`, so it can run on a desktop machine. With many subjects,
+give it more cores; the group viewer holds every subject's surfaces, so it
+grows with the number of subjects.
+
 It finds each subject (and session), hemisphere and label, and their final
 surfaces, then writes:
 

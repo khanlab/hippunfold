@@ -269,6 +269,21 @@ def test_legacy_computed_when_missing(tmp_path):
     assert (metric / "sub-01_hemi-L_den-8k_label-hipp_gyrification.shape.gii").exists()
 
 
+def test_parser_needs_only_stdlib():
+    """the docs (sphinx-argparse) exec the CLI module without __file__, and
+    without the workflow's dependencies"""
+    code = open(surfqc.__file__).read()
+    namespace = {"__name__": "docs"}
+    exec(compile(code, "surfqc.py", "exec"), namespace)  # noqa: S102
+    assert namespace["gen_parser"]().prog == "hippunfold-surfqc"
+    imports = [
+        line.split()[1]
+        for line in code.splitlines()
+        if line.startswith(("import ", "from "))
+    ]
+    assert set(imports) <= {"logging", "sys", "argparse", "pathlib"}
+
+
 @pytest.mark.parametrize("inside", ["same", "inside"])
 def test_output_must_be_outside_input(tmp_path, inside):
     inp = make_v2(tmp_path / "in")
@@ -296,5 +311,7 @@ def test_unfold_axes(generation, hemi, ap, pd):
 
     s = Surfaces("01", None, hemi, "hipp", "8k", "T1w", None, generation=generation)
     flat = np.array([[1.0, 0, 0], [0, 1.0, 0]])  # unit x, unit y
-    got_ap, got_pd = surfqc.unfold_ap_pd(s, flat)
+    from lib.surfqc import unfold_ap_pd
+
+    got_ap, got_pd = unfold_ap_pd(s, flat)
     assert got_ap.tolist() == ap and got_pd.tolist() == pd
