@@ -1067,6 +1067,6 @@ DEFECT_MAP_CAPTION = (
     "defect are coloured by category, and numbered as in the tables (defects on the "
     "inner or outer surface are shown at the same vertices of the midthickness). The "
     "outer boundary is outlined. Location is the centroid of the defect's central "
-    "face, in the surface's space (corobl, mm); face and vertex ids of each defect "
+    "face, in the surface's space ({space}, mm); face and vertex ids of each defect "
     "are in the qcmetrics JSON.</p>"
 )

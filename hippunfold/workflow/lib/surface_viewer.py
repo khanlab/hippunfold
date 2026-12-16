@@ -112,8 +112,9 @@ def _colormap_luts(n=64):
 
 
 class SurfaceViewer:
-    def __init__(self, title, entities=None, description=""):
+    def __init__(self, title, entities=None, description="", space="corobl"):
         self.title = title
+        self.space = space  # of the anatomical surfaces, for the view's label
         self.entities = dict(entities or {})
         self.description = description
         self.surfaces = []
@@ -273,6 +274,7 @@ class SurfaceViewer:
             .replace("{{n_subjects}}", str(n_subjects))
             .replace("{{generated}}", now)
             .replace("{{description}}", desc)
+            .replace("{{space}}", html.escape(self.space))
             .replace("{{data}}", data)
         )
 
