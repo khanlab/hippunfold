@@ -276,3 +276,25 @@ def test_output_must_be_outside_input(tmp_path, inside):
     with pytest.raises(SystemExit) as exc:
         surfqc.main([str(inp), str(out)])
     assert "outside" in str(exc.value.code)
+
+
+@pytest.mark.parametrize(
+    ("generation", "hemi", "ap", "pd"),
+    [
+        # values at the points (1, 0) and (0, 1)
+        # v1: x along -AP, y along PD, both hemispheres
+        ("v1", "L", [-1, 0], [0, 1]),
+        ("v1", "R", [-1, 0], [0, 1]),
+        # v2: y along -AP, x along -PD (mirrored for R)
+        ("v2", "L", [0, -1], [-1, 0]),
+        ("v2", "R", [0, -1], [1, 0]),
+    ],
+)
+def test_unfold_axes(generation, hemi, ap, pd):
+    """AP and PD from an unfolded surface, and its points in the v2 convention"""
+    from lib.output_layout import Surfaces
+
+    s = Surfaces("01", None, hemi, "hipp", "8k", "T1w", None, generation=generation)
+    flat = np.array([[1.0, 0, 0], [0, 1.0, 0]])  # unit x, unit y
+    got_ap, got_pd = surfqc.unfold_ap_pd(s, flat)
+    assert got_ap.tolist() == ap and got_pd.tolist() == pd

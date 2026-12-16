@@ -53,9 +53,10 @@ Results on resampled surfaces are not comparable with those of the pipeline on
 the native mesh. Mapping the template mesh into each subject adds sliver
 triangles and, in tight folds, self-intersections, and the template mesh has a
 few interior edges joining two boundary vertices. The unfolded mapping is
-checked using the Laplace coordinates if the run wrote them at that density,
-otherwise the unfolded (`space-unfold`) surface. That mapping comes from the
-template, so it can't fold over; folds show up as self-intersections instead.
+checked using the Laplace coordinates if the run wrote them at that density
+(v2), otherwise the subject's unfolded (`space-unfold`) surface (v1). On these
+resampled meshes, folds in the mapping can show up as self-intersections as
+well as flipped faces.
 Use the reports to compare subjects with each other.
 
 The source/sink report and the comparison of intermediate processing stages
@@ -69,8 +70,10 @@ earlier measure (the ratio of native to unfolded surface area) is called
 as `legacygyrification`. The smoothing-based index is computed on the checked
 midthickness and written to `metric/`. It uses the default scale and pooling
 (1.5 mm) and the same soft normalization as the pipeline. Because the pipeline
-computes it on the native mesh, values differ slightly from those of a v2.4
-run. If the run has no gyrification at all, `legacygyrification` is computed
+computes it on the native mesh, values differ from those of a v2.4 run. For
+one test subject, the values on the `8k` surfaces correlated with the pipeline's
+at r ≈ 0.85 for hipp (medians within 1%), and r ≈ 0.7 for the dentate, whose
+mesh is coarse at this density. If the run has no gyrification at all, `legacygyrification` is computed
 from the unfolded surface. Use `--no-gyrification` to skip this.
 
 ## Command-line interface

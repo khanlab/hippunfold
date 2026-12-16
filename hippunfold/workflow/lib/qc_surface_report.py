@@ -103,11 +103,16 @@ def flipped_unfold(r):
 
 
 def read_surface(surf):
-    """(points, faces) from a GIFTI path, or as given"""
+    """
+    (points, faces) from a GIFTI path, or as given. Arrays are found by
+    intent, not order: hippunfold v1 wrote the triangles first.
+    """
     if isinstance(surf, (tuple, list)):
         points, faces = surf
     else:
-        points, faces = nib.load(surf).agg_data()
+        gii = nib.load(surf)
+        points = gii.agg_data("NIFTI_INTENT_POINTSET")
+        faces = gii.agg_data("NIFTI_INTENT_TRIANGLE")
     return np.asarray(points, dtype=float), np.asarray(faces, dtype=np.int64)
 
 

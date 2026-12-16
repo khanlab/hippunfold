@@ -61,6 +61,7 @@ class Surfaces:
     atlas: str | None = None
     coords_ap: Path | None = None
     coords_pd: Path | None = None
+    generation: str = "v2"  # layout of the run, see Layout
 
     @property
     def subject_entities(self):
@@ -84,6 +85,13 @@ class Layout:
     root: Path  # folder holding the sub-* folders
     version: str  # hippunfold version, as recorded in its config, or 'unknown'
     surfaces: list  # of Surfaces, one per subject, hemi, label and density
+    generation: str = "v2"  # 'v1' (outputs under hippunfold/, metrics in surf/) or 'v2'
+
+    @property
+    def description(self):
+        """e.g. 'hippunfold 1.5.2 (v1 layout)'"""
+        version = "" if self.version == "unknown" else f" {self.version}"
+        return f"hippunfold{version} ({self.generation} layout)"
 
     @property
     def densities(self):
@@ -128,7 +136,8 @@ def read_version(root):
         version = cfg.get("plugins.version.version")
         if version is None:
             version = (cfg.get("parse_args") or {}).get("--version", {}).get("version")
-        if version:
+        # development builds (e.g. some containers) record 0.0.0.dev0
+        if version and not str(version).startswith("0.0.0"):
             return str(version)
     return "unknown"
 
@@ -251,4 +260,15 @@ def scan(path, densities=None, space=None, atlas=None, participant_label=None):
                 coords_pd=c.get("PD") if len(c) == 2 else None,
             )
         )
-    return Layout(root=root, version=read_version(root), surfaces=surfaces)
+    v1 = root.name == "hippunfold" or any(
+        s.metrics and all(p.parent.name == "surf" for p in s.metrics.values())
+        for s in surfaces
+    )
+    for s in surfaces:
+        s.generation = "v1" if v1 else "v2"
+    return Layout(
+        root=root,
+        version=read_version(root),
+        surfaces=surfaces,
+        generation="v1" if v1 else "v2",
+    )

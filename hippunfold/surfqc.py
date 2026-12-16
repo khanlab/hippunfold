@@ -37,6 +37,7 @@ if str(WORKFLOW_DIR) not in sys.path:
 import nibabel as nib
 import numpy as np
 from lib.output_layout import scan
+from lib.qc_surface_report import read_surface
 
 logger = logging.getLogger("hippunfold-surfqc")
 
@@ -147,11 +148,30 @@ def subject_file(out, s, desc, suffix):
 # --- per surface ---
 
 
+def unfold_ap_pd(s, flat):
+    """
+    AP and PD (up to scale and offset) from the points of an unfolded
+    surface. In v2, x runs along -PD (mirrored for the right hemisphere) and
+    y along -AP; in v1, x runs along -AP and y along PD, for both hemispheres.
+    """
+    if s.generation == "v1":
+        return -flat[:, 0], flat[:, 1]
+    return -flat[:, 1], (-flat[:, 0] if s.hemi == "L" else flat[:, 0])
+
+
+def unfold_surface_v2(s):
+    """The unfolded surface, with its points in the v2 convention"""
+    flat, faces = read_surface(s.unfold)
+    if s.generation == "v1":
+        ap, pd = unfold_ap_pd(s, flat)
+        flat = np.c_[-pd if s.hemi == "L" else pd, -ap, flat[:, 2]]
+    return flat, faces
+
+
 def unfold_coords(s):
     """
     The unfolded (AP, PD) mapping, in [0, 1]: the Laplace coords if the run
-    wrote them at this density, otherwise from the unfolded surface, whose x
-    and y run along -PD (mirrored for the right hemisphere) and -AP.
+    wrote them at this density, otherwise from the unfolded surface.
     """
     if s.coords_ap is not None and s.coords_pd is not None:
         ap = np.asarray(nib.load(s.coords_ap).agg_data(), float)
@@ -159,9 +179,7 @@ def unfold_coords(s):
         return ap, pd, "Laplace coords"
     if s.unfold is None:
         return None, None, "none"
-    flat = np.asarray(nib.load(s.unfold).agg_data()[0], float)
-    ap = -flat[:, 1]
-    pd = -flat[:, 0] if s.hemi == "L" else flat[:, 0]
+    ap, pd = unfold_ap_pd(s, read_surface(s.unfold)[0])
     ap = (ap - ap.min()) / max(np.ptp(ap), 1e-12)
     pd = (pd - pd.min()) / max(np.ptp(pd), 1e-12)
     return ap, pd, "unfolded surface"
@@ -205,7 +223,7 @@ def gyrification_metrics(s, out, points, faces):
                 "legacygyrification"
             )
         elif s.unfold is not None:
-            flat = np.asarray(nib.load(s.unfold).agg_data()[0], float)
+            flat = read_surface(s.unfold)[0]
             ratio = vertex_areas(points, faces) / np.maximum(
                 vertex_areas(flat, faces), 1e-12
             )
@@ -249,11 +267,7 @@ def process_surface(s, out, gyrification=True):
     for name in ("midthickness", "inner", "outer"):
         path = getattr(s, name)
         if path is not None:
-            points, faces = nib.load(path).agg_data()
-            surfaces[name] = (
-                np.asarray(points, float),
-                np.asarray(faces, np.int64),
-            )
+            surfaces[name] = read_surface(path)
     ap, pd, mapping = unfold_coords(s)
     result = compute_qc(
         surfaces, ap, pd, {"hemi": s.hemi, "label": s.label}, DEFAULT_THRESHOLDS
@@ -295,8 +309,8 @@ def source_notes(layout, surfaces, mappings, input_dir):
     resampled = any(d != "native" for d in dens)
     items = [
         (
-            "Made by <code>hippunfold-surfqc</code> from the outputs of hippunfold "
-            f"{html.escape(layout.version)} in <code>{html.escape(str(input_dir))}"
+            "Made by <code>hippunfold-surfqc</code> from the outputs of "
+            f"{html.escape(layout.description)} in <code>{html.escape(str(input_dir))}"
             "</code>."
         ),
         "Surfaces: den-"
@@ -314,9 +328,9 @@ def source_notes(layout, surfaces, mappings, input_dir):
             "file). Resampling the template mesh into each subject adds sliver "
             "triangles and, in tight folds, self-intersections, and the template mesh "
             "has a few interior edges joining two boundary vertices (boundary "
-            "chords). Its unfolded mapping is the template's, so it cannot fold over: "
-            "folds show up as self-intersections instead. Compare subjects with each "
-            "other rather than with reports from the pipeline."
+            "chords). Folds in the mapping between native and unfolded space can show "
+            "up as self-intersections as well as flipped faces. Compare subjects with "
+            "each other rather than with reports from the pipeline."
         )
     return (
         '<div class="card"><p style="margin:0 0 6px"><b>Source</b></p><ul '
@@ -413,7 +427,7 @@ def write_viewer(surfaces, processed, path, title, entities):
             s.hemi,
             s.label,
             s.midthickness,
-            s.unfold,
+            unfold_surface_v2(s),
             processed[s.key]["metrics"],
             subfields=s.subfields,
         )
@@ -494,7 +508,11 @@ def write_dataset_description(out, layout, input_dir):
             }
         ],
         "SourceDatasets": [
-            {"URL": Path(input_dir).resolve().as_uri(), "Version": layout.version}
+            {
+                "URL": Path(input_dir).resolve().as_uri(),
+                "Version": layout.version,
+                "Layout": layout.generation,
+            }
         ],
     }
     with open(out / "dataset_description.json", "w") as f:
@@ -553,7 +571,7 @@ def run(args):
     out = args.output_dir
     out.mkdir(parents=True, exist_ok=True)
     logger.info(
-        f"hippunfold {layout.version} outputs in {layout.root}: "
+        f"{layout.description} outputs in {layout.root}: "
         f"{len(layout.subjects)} subjects, {len(layout.surfaces)} surfaces, "
         f"densities {', '.join(sorted({s.density for s in layout.surfaces}))}"
     )

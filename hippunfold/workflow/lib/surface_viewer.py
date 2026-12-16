@@ -71,6 +71,8 @@ def _b64(array):
 
 
 def _read_surface(path):
+    if isinstance(path, (tuple, list)):  # (points, faces)
+        return np.asarray(path[0], np.float64), np.asarray(path[1], np.int64)
     gii = nib.load(path)
     points = gii.agg_data("NIFTI_INTENT_POINTSET").astype(np.float64)
     faces = gii.agg_data("NIFTI_INTENT_TRIANGLE").astype(np.int64)
@@ -123,8 +125,8 @@ class SurfaceViewer:
         self, subject, hemi, label, native_surf, unfold_surf, metrics, subfields=None
     ):
         """
-        Add one surface. native_surf and unfold_surf are GIFTI surfaces with the
-        same vertices; metrics maps metric names to .shape.gii files; subfields
+        Add one surface. native_surf and unfold_surf are GIFTI surfaces (or
+        (points, faces)) with the same vertices; metrics maps metric names to .shape.gii files; subfields
         is an optional .label.gii.
         """
         points, faces = _read_surface(native_surf)
